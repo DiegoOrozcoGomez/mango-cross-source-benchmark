@@ -71,6 +71,10 @@ requirements.txt
 
 Model weights (400 checkpoints) are not included because of their size; they are available from the corresponding author on request.
 
+### Note on language
+
+Some file names, column names and code comments are in Spanish, as used in the authors' working pipeline; they were kept unchanged so that the scripts, which import and call each other by name, run exactly as in the study. Main terms: *auditoría* = audit; *particiones* = partitions; *manifiesto limpio* = clean manifest; *pares* = image pairs; *mantener* = kept (1) or excluded (0); *motivo_exclusion* = reason for exclusion; *clase* = class; *grupo_fruto* = similarity group; *purgado* = purged from validation/test; *recortes / referencias* = crops / reference images; *fondo pareado* = matched background control; *pares_umbral* = threshold-check pairs (*misma_foto* = same photograph, *mismo_fruto_otra_toma* = same fruit, other shot, *frutos_distintos* = different fruits); *mascaras* = masks; *foco_por_imagen* = Grad-CAM focus per image; *semillas* = seeds; *resultados* = results; *datos* = data.
+
 ---
 
 ## Reproduce the analysis without retraining

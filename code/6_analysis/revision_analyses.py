@@ -132,6 +132,35 @@ if BG.exists():
                       wilcoxon_model_means_p=stats.wilcoxon(g.groupby("model").d.mean()).pvalue,
                       val_with=g.val_orig.mean(), val_without=g.val_nb.mean()))
     pd.DataFrame(o).round(4).to_csv(OUT / "background_matched_f1.csv", index=False)
+    # Figure 10 of the article: per-architecture macro F1 with and without background
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    MM = 1 / 25.4; C1, C2, TXT2, GRID = "#2a78d6", "#eb6834", "#404040", "#d9d9d9"
+    plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Liberation Sans", "DejaVu Sans"], "font.size": 8,
+                         "axes.labelsize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
+                         "legend.frameon": False, "axes.linewidth": 0.6, "axes.edgecolor": TXT2, "axes.spines.top": False,
+                         "axes.spines.right": False, "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.4,
+                         "axes.axisbelow": True, "pdf.fonttype": 42, "savefig.pad_inches": 0.02})
+    NAMES = {"resnet50": "ResNet-50", "densenet121": "DenseNet-121", "xception": "Xception", "efficientnet_b0": "EfficientNet-B0",
+             "convnext_tiny": "ConvNeXt-T", "maxvit_tiny": "MaxViT-T", "swin_tiny": "Swin-T", "vit_base": "ViT-B/16"}
+    fig, axs = plt.subplots(1, 2, figsize=(170 * MM, 62 * MM), sharey=True)
+    fig.subplots_adjust(left=0.13, right=0.98, top=0.88, bottom=0.2, wspace=0.08)
+    for n, (ax, r) in enumerate(zip(axs, o)):
+        pm = B[B.target == r["target"]].groupby("model")[["f1_orig", "f1_nb"]].mean() * 100
+        for i, m in enumerate(NAMES):
+            ax.plot([pm.loc[m, "f1_orig"], pm.loc[m, "f1_nb"]], [i, i], color=GRID, lw=1.6, zorder=1)
+            ax.plot(pm.loc[m, "f1_orig"], i, "o", color=C1, ms=4.5, zorder=2)
+            ax.plot(pm.loc[m, "f1_nb"], i, "o", color=C2, ms=4.5, zorder=3)
+        ax.set_yticks(range(8), list(NAMES.values())); ax.set_xlim(0, 80); ax.tick_params(axis="y", length=0)
+        ax.set_xlabel(f"Macro F1-score on {r['target']} (%)\n({'ab'[n]}) Δ = {r['diff'] * 100:+.1f} points "
+                      f"(95% CI {r['ci_lo'] * 100:.1f} to {r['ci_hi'] * 100:.1f})", fontsize=8)
+    axs[0].invert_yaxis()
+    fig.legend(handles=[Line2D([], [], marker="o", ls="", color=C1, ms=4.5, label="Trained on SenMango (original background)"),
+                        Line2D([], [], marker="o", ls="", color=C2, ms=4.5, label="Trained on SenMango-NB (same photographs, background removed)")],
+               loc="upper center", ncol=2, bbox_to_anchor=(0.55, 1.0))
+    fig.savefig(OUT / "fig10_background_matched.png", dpi=600); plt.close(fig)
     F = pd.read_csv(GC / "gradcam_background_control" / "foco_por_imagen.csv"); C = F[F.kind == "cross"]
     W = C.pivot_table(index=["target", "model", "seed", "file"], columns="source", values=["cam_in_fruit", "correct"]).dropna()
     W.columns = [f"{a}_{b}" for a, b in W.columns]; W = W.reset_index()
