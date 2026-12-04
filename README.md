@@ -2,9 +2,9 @@
 
 Code, partitions and results for the article
 
-> Orozco-Gómez, D.-H.; Ruiz-Obando, S.-H.; Calle-Pérez, J.-I. *Do Mango Fruit Disease Classifiers Transfer Across Public Datasets? A Leakage-Audited Cross-Source Benchmark of Eight CNN, Hybrid and Transformer Architectures.* Submitted to *AgriEngineering* (MDPI), 2026.
+> Orozco-Gómez, D.-H.; Ruiz-Obando, S.-H.; Calle-Pérez, J.-I. *Cross-Dataset Generalization of Deep Learning Classifiers for Mango Fruit Diseases: A Leakage-Audited Benchmark.* Submitted to *AgriEngineering* (MDPI), 2026.
 
-Eight architectures (ResNet-50, DenseNet-121, Xception, EfficientNet-B0, ConvNeXt-T, MaxViT-T, Swin-T, ViT-B/16) were tuned on each source dataset, trained with five seeds and evaluated on every other public mango fruit dataset after a near-duplicate audit and fruit-grouped partitioning.
+Eight architectures (ResNet-50, DenseNet-121, Xception, EfficientNet-B0, ConvNeXt-T, MaxViT-T, Swin-T, ViT-B/16) were tuned on each source dataset, trained with five seeds and evaluated on every other public mango fruit dataset after a near-duplicate audit and a partitioning that keeps visually linked images (a proxy for images of the same fruit or photograph) in the same subset.
 
 This repository lets you (a) rebuild the audited partitions from the public images, (b) retrain every model, and (c) reproduce every number, table and figure of the article from the shipped per-run results **without retraining**.
 
@@ -31,7 +31,7 @@ The images are subject to the licences of their authors. Label provenance as des
 code/
   1_audit/          auditoria_mango_v4.py      near-duplicate audit (pHash + DINOv2), MangoFruitBD crops, 512-px export, manifest
                     embeddings_referencias.py  DINOv2 embeddings of the external reference images
-  2_partitions/     hacer_particiones.py       fruit-grouped, class-stratified 5-fold split (seed 42) + purge
+  2_partitions/     hacer_particiones.py       similarity-grouped, class-stratified 5-fold split (seed 42) + purge
   3_training/       train.py                   training engine (same as AddSubLab-8): Optuna search, seeds, early stopping, metrics
                     train_mango.py             one task x source per experiment + cross-source evaluation of every checkpoint
   4_gradcam/        gradcam_mango.py           fruit masks (U2-Net / rembg), Grad-CAM focus per image, qualitative panels
@@ -52,7 +52,7 @@ requirements.txt
 |---|---|
 | `manifiesto_limpio_v2.csv` | Every image of the four datasets: unified class, kept or excluded, reason for exclusion, duplicate group, original size |
 | `pares_v4.csv` | Image pairs with pHash distance ≤ 8 or DINOv2 cosine similarity ≥ 0.90 (8 dihedral views) |
-| `particiones_v1.csv` | Partitions used for Amrapali, MangoDHDS, SenMango and SenMango-NB (train / val / test, purge flag, fruit group, task membership) |
+| `particiones_v1.csv` | Partitions used for Amrapali, MangoDHDS, SenMango and SenMango-NB (train / val / test, purge flag, similarity group, task membership) |
 | `particiones_v2.csv` | Final partitions: as v1, with MangoFruitBD regrouped so that all crops of one photograph fall in the same subset |
 | `particiones_fondo_pareado.csv` | Matched background control: SenMango and SenMango-NB restricted to the same photographs with identical splits |
 | `pares_senmango_pixeles.csv` | Pixel-correlation matching of each SenMango-NB image to its original SenMango photograph |
@@ -100,7 +100,7 @@ On Windows, replace the `for` loop by three `unzip` commands, or extract the arc
 The scripts were run on Windows 11 with an NVIDIA RTX A5000 (24 GB), PyTorch 2.14 (CUDA 13.2), timm 1.0.30 and Optuna 5.0. Paths are set at the top of each script (the project folder is `C:\proyectos\fruit_classifier`, with the scripts in `codigo\` and the data in `datos\`).
 
 1. **Audit** – `code/1_audit/auditoria_mango_v4.py`. Two images are treated as copies if (pHash ≤ 4 and DINOv2 ≥ 0.90) or (DINOv2 ≥ 0.95 and pHash ≤ 16); copies are joined with union-find, the highest-resolution image is kept, and a group with conflicting labels is removed entirely. SenMango and SenMango-NB are not compared with each other (they are two versions of the same photographs). Output: `manifiesto_limpio_v2.csv`, `pares_v4.csv`, images resized to 512 px.
-2. **Partitions** – `code/2_partitions/hacer_particiones.py`. Images linked by DINOv2 ≥ 0.95 within a dataset form one group; `StratifiedGroupKFold` (5 folds, seed 42) assigns fold 0 to test, fold 1 to validation and the rest to training; validation and test images with DINOv2 ≥ 0.92 to a training image (or test images to a validation image) are purged. `code/5_revision/revision_mango.py partitions` then regroups MangoFruitBD by photograph (`particiones_v2.csv`).
+2. **Partitions** – `code/2_partitions/hacer_particiones.py`. Images linked by DINOv2 ≥ 0.95 within a dataset form one group (a proxy for the same fruit or photograph, not a confirmed identity); `StratifiedGroupKFold` (5 folds, seed 42) assigns fold 0 to test, fold 1 to validation and the rest to training; validation and test images with DINOv2 ≥ 0.92 to a training image (or test images to a validation image) are purged. `code/5_revision/revision_mango.py partitions` then regroups MangoFruitBD by photograph (`particiones_v2.csv`).
 3. **Training** – `code/3_training/train_mango.py --experiments all` (Optuna, 12 trials per architecture and source; selection by mean validation macro F1 over the last 5 epochs; final training with seeds 42, 7, 1234, 2025 and 31415; early stopping on validation loss; each checkpoint is evaluated on every other dataset). The MangoFruitBD (T3B) runs and the matched background control are produced by `code/5_revision/revision_mango.py train`.
 4. **Grad-CAM** – `code/4_gradcam/gradcam_mango.py --semillas todas` and `code/5_revision/revision_mango.py gradcam`.
 5. **Analysis** – as in the previous section.
@@ -109,7 +109,7 @@ The scripts were run on Windows 11 with an NVIDIA RTX A5000 (24 GB), PyTorch 2.1
 
 ## Citation
 
-If you use this code or these partitions, please cite the article above (full reference will be added on publication).
+If you use this code or these partitions, please cite the article above (the full reference will be added on publication).
 
 ## Licence
 
