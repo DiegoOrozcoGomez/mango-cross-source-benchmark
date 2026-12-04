@@ -1,0 +1,11 @@
+# working folders created when reproducing the analysis
+work/
+# images, weights and caches (not redistributed)
+*.pt
+*.pth
+*.onnx
+datos/
+resultados*/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
