@@ -94,6 +94,7 @@ python code/6_analysis/analysis.py                      # work/out/: facts.json,
 python code/6_analysis/analysis2.py                     # work/out/: calibration, efficiency, Table A1, supplementary figures
 python code/6_analysis/gradcam_stats.py work/gradcam/gradcam_main
 python code/6_analysis/revision_analyses.py             # work/out/revision/
+python code/6_analysis/revision2_analyses.py            # work/out/revision2/
 ```
 
 On Windows, replace the `for` loop by three `unzip` commands, or extract the archives with the file explorer into the same folders.
