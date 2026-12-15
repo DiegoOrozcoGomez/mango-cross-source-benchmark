@@ -41,7 +41,7 @@ code/
                     analysis.py, analysis2.py  all numbers, tables and figures of the article
                     gradcam_stats.py           Grad-CAM statistics
                     revision_analyses.py       analyses added in peer review
-                    revision2_analyses.py      second-round revision: crossed-bootstrap intervals, tie-aware selection cost,                                                Figures 6, 8 and 10, Table 7
+                    revision2_analyses.py      second-round revision: crossed-bootstrap intervals, tie-aware selection cost, Figures 6, 8 and 10, Table 7
 data/               audit manifest, image pairs, partitions, embeddings, threshold-check judgements (see below)
 archives/           per-run results (zipped; unzip into work/ to reproduce the analysis)
 requirements.txt
